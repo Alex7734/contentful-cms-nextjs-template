@@ -2,6 +2,7 @@ import Link from "next/link";
 import Avatar from "./avatar";
 import DateComponent from "./date";
 import CoverImage from "./cover-image";
+import type { Post } from "@/lib/schemas";
 
 function PostPreview({
   title,
@@ -12,10 +13,10 @@ function PostPreview({
   slug,
 }: {
   title: string;
-  coverImage: any;
+  coverImage: Post["coverImage"];
   date: string;
   excerpt: string;
-  author: any;
+  author: Post["author"];
   slug: string;
 }) {
   return (
@@ -37,7 +38,7 @@ function PostPreview({
   );
 }
 
-export default function MoreStories({ morePosts }: { morePosts: any[] }) {
+export default function MoreStories({ morePosts }: { morePosts: Post[] }) {
   return (
     <section>
       <h2 className="mb-8 text-6xl md:text-7xl font-bold tracking-tighter leading-tight">

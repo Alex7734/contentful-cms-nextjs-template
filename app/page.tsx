@@ -8,6 +8,7 @@ import MoreStories from "./more-stories";
 
 import { getAllPosts } from "@/lib/api";
 import { CMS_NAME, CMS_URL } from "@/lib/constants";
+import type { Post } from "@/lib/schemas";
 
 function Intro() {
   return (
@@ -45,10 +46,10 @@ function HeroPost({
   slug,
 }: {
   title: string;
-  coverImage: any;
+  coverImage: Post["coverImage"];
   date: string;
   excerpt: string;
-  author: any;
+  author: Post["author"];
   slug: string;
 }) {
   return (
@@ -77,15 +78,22 @@ function HeroPost({
 }
 
 export default async function Page() {
-  const { isEnabled } = draftMode();
-  const allPosts = await getAllPosts(isEnabled);
-  const heroPost = allPosts[0];
-  const morePosts = allPosts.slice(1);
+  const { isEnabled } = await draftMode();
+  let allPosts: Post[] = [];
+
+  try {
+    allPosts = await getAllPosts(isEnabled);
+  } catch (error) {
+    console.error("[Page] Error fetching posts:", error);
+  }
+
+  const heroPost = allPosts?.[0];
+  const morePosts = allPosts?.slice(1) || [];
 
   return (
     <div className="container mx-auto px-5">
       <Intro />
-      {heroPost && (
+      {heroPost ? (
         <HeroPost
           title={heroPost.title}
           coverImage={heroPost.coverImage}
@@ -94,8 +102,14 @@ export default async function Page() {
           slug={heroPost.slug}
           excerpt={heroPost.excerpt}
         />
+      ) : (
+        <div className="mb-16 text-center">
+          <p className="text-xl text-gray-600">
+            No posts found. {isEnabled ? "Draft mode is enabled." : "Make sure your posts are published in Contentful."}
+          </p>
+        </div>
       )}
-      <MoreStories morePosts={morePosts} />
+      {morePosts.length > 0 && <MoreStories morePosts={morePosts} />}
     </div>
   );
 }

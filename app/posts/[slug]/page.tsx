@@ -8,6 +8,7 @@ import CoverImage from "../../cover-image";
 
 import { Markdown } from "@/lib/markdown";
 import { getAllPosts, getPostAndMorePosts } from "@/lib/api";
+import type { Post } from "@/lib/schemas";
 
 export async function generateStaticParams() {
   const allPosts = await getAllPosts(false);
@@ -22,8 +23,42 @@ export default async function PostPage({
 }: {
   params: { slug: string };
 }) {
-  const { isEnabled } = draftMode();
-  const { post, morePosts } = await getPostAndMorePosts(params.slug, isEnabled);
+  const { isEnabled } = await draftMode();
+  let post: Post | null = null;
+  let morePosts: Post[] = [];
+
+  try {
+    const result = await getPostAndMorePosts(params.slug, isEnabled);
+    post = result.post;
+    morePosts = result.morePosts || [];
+  } catch (error) {
+    console.error("[PostPage] Error fetching post:", error);
+  }
+
+  if (!post) {
+    return (
+      <div className="container mx-auto px-5">
+        <h2 className="mb-20 mt-8 text-2xl font-bold leading-tight tracking-tight md:text-4xl md:tracking-tighter">
+          <Link href="/" className="hover:underline">
+            Blog
+          </Link>
+          .
+        </h2>
+        <div className="text-center py-20">
+          <h1 className="text-4xl font-bold mb-4">Post not found</h1>
+          <p className="text-xl text-gray-600 mb-8">
+            The post with slug &quot;{params.slug}&quot; could not be found.
+          </p>
+          <Link
+            href="/"
+            className="text-blue-600 hover:underline"
+          >
+            ← Back to blog
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="container mx-auto px-5">
@@ -57,13 +92,13 @@ export default async function PostPage({
         </div>
 
         <div className="mx-auto max-w-2xl">
-          <div className="prose">
-            <Markdown content={post.content} />
-          </div>
+          {post.content && <div className="prose">
+            <Markdown content={{ json: post.content.json, links: { assets: { block: [] } } }} />
+          </div>}
         </div>
       </article>
       <hr className="border-accent-2 mt-28 mb-24" />
-      <MoreStories morePosts={morePosts} />
+      {morePosts.length > 0 && <MoreStories morePosts={morePosts} />}
     </div>
   );
 }
